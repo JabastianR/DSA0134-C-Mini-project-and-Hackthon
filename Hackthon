@@ -1,0 +1,394 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <stdexcept>
+using namespace std;
+
+class Responder {
+public:
+    virtual void respond() = 0;
+    virtual void display() = 0;
+    virtual string getType() = 0;
+    virtual bool isAvailable() = 0;
+    virtual void assignVehicle() = 0;
+    virtual ~Responder() {}
+};
+
+class EmergencyCase {
+private:
+    int caseId;
+    string type, location, severity, description;
+
+public:
+    EmergencyCase() {
+        caseId = 0;
+        type = location = severity = description = "";
+    }
+
+    EmergencyCase(int id, string t, string loc, string sev, string desc) {
+        caseId = id;
+        type = t;
+        location = loc;
+        severity = sev;
+        description = desc;
+    }
+
+    int getPriority() const {
+        if (severity == "Critical") return 4;
+        if (severity == "High") return 3;
+        if (severity == "Medium") return 2;
+        return 1;
+    }
+
+    string getType() const {
+        return type;
+    }
+
+    string getLocation() const {
+        return location;
+    }
+
+    int getCaseId() const {
+        return caseId;
+    }
+
+    void displayCase() const {
+        cout << "\nCase ID: " << caseId;
+        cout << "\nEmergency Type: " << type;
+        cout << "\nLocation: " << location;
+        cout << "\nSeverity: " << severity;
+        cout << "\nDescription: " << description << endl;
+    }
+
+    bool operator>(const EmergencyCase& other) {
+        return this->getPriority() > other.getPriority();
+    }
+};
+
+class EmergencyVehicle : public Responder {
+protected:
+    int vehicleId;
+    string driverName;
+    string location;
+    string status;
+    int speed;
+    int capacity;
+
+public:
+    EmergencyVehicle() {
+        vehicleId = 0;
+        driverName = "Unknown";
+        location = "Unknown";
+        status = "Available";
+        speed = 0;
+        capacity = 0;
+    }
+
+    EmergencyVehicle(int id, string driver, string loc, int spd, int cap) {
+        vehicleId = id;
+        driverName = driver;
+        location = loc;
+        status = "Available";
+        speed = spd;
+        capacity = cap;
+    }
+
+    virtual ~EmergencyVehicle() {
+        cout << "\nVehicle object destroyed: " << vehicleId;
+    }
+
+    bool isAvailable() {
+        return status == "Available";
+    }
+
+    void assignVehicle() {
+        status = "Assigned";
+    }
+
+    int getVehicleId() {
+        return vehicleId;
+    }
+
+    string getLocation() {
+        return location;
+    }
+
+    void display() {
+        cout << "\nVehicle ID: " << vehicleId;
+        cout << "\nDriver Name: " << driverName;
+        cout << "\nLocation: " << location;
+        cout << "\nStatus: " << status;
+        cout << "\nSpeed: " << speed << " km/h";
+        cout << "\nCapacity: " << capacity << endl;
+    }
+};
+
+class Ambulance : public EmergencyVehicle {
+public:
+    Ambulance(int id, string driver, string loc, int spd, int cap)
+        : EmergencyVehicle(id, driver, loc, spd, cap) {}
+
+    string getType() {
+        return "Ambulance";
+    }
+
+    void respond() {
+        cout << "\nAmbulance is responding with medical support.";
+    }
+
+    void display() {
+        cout << "\n--- Ambulance Details ---";
+        EmergencyVehicle::display();
+    }
+};
+
+class FireTruck : public EmergencyVehicle {
+public:
+    FireTruck(int id, string driver, string loc, int spd, int cap)
+        : EmergencyVehicle(id, driver, loc, spd, cap) {}
+
+    string getType() {
+        return "FireTruck";
+    }
+
+    void respond() {
+        cout << "\nFire Truck is responding with fire control team.";
+    }
+
+    void display() {
+        cout << "\n--- Fire Truck Details ---";
+        EmergencyVehicle::display();
+    }
+};
+
+class PoliceVan : public EmergencyVehicle {
+public:
+    PoliceVan(int id, string driver, string loc, int spd, int cap)
+        : EmergencyVehicle(id, driver, loc, spd, cap) {}
+
+    string getType() {
+        return "PoliceVan";
+    }
+
+    void respond() {
+        cout << "\nPolice Van is responding with security team.";
+    }
+
+    void display() {
+        cout << "\n--- Police Van Details ---";
+        EmergencyVehicle::display();
+    }
+};
+
+class SmartRescueNet {
+private:
+    Responder** vehicles;
+    int vehicleCount;
+    int caseCounter;
+
+public:
+    SmartRescueNet() {
+        vehicleCount = 6;
+        caseCounter = 100;
+
+        vehicles = new Responder*[vehicleCount];
+
+        vehicles[0] = new Ambulance(1, "Ravi", "Anna Nagar", 90, 4);
+        vehicles[1] = new Ambulance(2, "Kumar", "T Nagar", 85, 4);
+        vehicles[2] = new FireTruck(3, "Suresh", "Velachery", 70, 6);
+        vehicles[3] = new FireTruck(4, "Arun", "Tambaram", 75, 6);
+        vehicles[4] = new PoliceVan(5, "Vijay", "Guindy", 95, 5);
+        vehicles[5] = new PoliceVan(6, "Prakash", "Adyar", 90, 5);
+    }
+
+    ~SmartRescueNet() {
+        for (int i = 0; i < vehicleCount; i++) {
+            delete vehicles[i];
+        }
+        delete[] vehicles;
+    }
+
+    void showAllVehicles() {
+        cout << "\n\n========== VEHICLE LIST ==========\n";
+        for (int i = 0; i < vehicleCount; i++) {
+            vehicles[i]->display();
+            cout << "----------------------------------\n";
+        }
+    }
+
+    Responder* searchVehicle(string emergencyType) {
+        string requiredType;
+
+        if (emergencyType == "Medical" || emergencyType == "Accident")
+            requiredType = "Ambulance";
+        else if (emergencyType == "Fire")
+            requiredType = "FireTruck";
+        else if (emergencyType == "Crime")
+            requiredType = "PoliceVan";
+        else
+            throw invalid_argument("Invalid emergency type!");
+
+        for (int i = 0; i < vehicleCount; i++) {
+            if (vehicles[i]->getType() == requiredType && vehicles[i]->isAvailable()) {
+                return vehicles[i];
+            }
+        }
+
+        throw runtime_error("No available vehicle for this emergency!");
+    }
+
+    Responder* searchVehicle(int vehicleId) {
+        for (int i = 0; i < vehicleCount; i++) {
+            EmergencyVehicle* ev = dynamic_cast<EmergencyVehicle*>(vehicles[i]);
+            if (ev != NULL && ev->getVehicleId() == vehicleId) {
+                return vehicles[i];
+            }
+        }
+        throw runtime_error("Vehicle ID not found!");
+    }
+
+    void saveCaseToFile(EmergencyCase c, string assignedVehicleType) {
+        ofstream file("emergency_records.txt", ios::app);
+
+        if (!file) {
+            throw runtime_error("File could not be opened!");
+        }
+
+        file << "Case ID: " << c.getCaseId() << endl;
+        file << "Emergency Type: " << c.getType() << endl;
+        file << "Location: " << c.getLocation() << endl;
+        file << "Assigned Vehicle: " << assignedVehicleType << endl;
+        file << "Traffic Signal Priority: Enabled" << endl;
+        file << "----------------------------------" << endl;
+
+        file.close();
+    }
+
+    void reportEmergency() {
+        string type, location, severity, description;
+
+        cin.ignore();
+
+        cout << "\nEnter Emergency Type";
+        cout << "\nMedical / Fire / Crime / Accident: ";
+        getline(cin, type);
+
+        cout << "Enter Location: ";
+        getline(cin, location);
+
+        cout << "Enter Severity";
+        cout << "\nLow / Medium / High / Critical: ";
+        getline(cin, severity);
+
+        cout << "Enter Description: ";
+        getline(cin, description);
+
+        caseCounter++;
+
+        EmergencyCase newCase(caseCounter, type, location, severity, description);
+
+        cout << "\n\n========== NEW EMERGENCY CASE ==========";
+        newCase.displayCase();
+
+        Responder* assignedVehicle = searchVehicle(type);
+
+        assignedVehicle->assignVehicle();
+
+        cout << "\n\n========== ASSIGNMENT RESULT ==========";
+        cout << "\nVehicle Assigned Successfully!";
+        cout << "\nAssigned Vehicle Type: " << assignedVehicle->getType();
+        assignedVehicle->respond();
+
+        cout << "\nTraffic Signal Priority Route: ENABLED";
+        cout << "\nCase saved to emergency_records.txt\n";
+
+        saveCaseToFile(newCase, assignedVehicle->getType());
+    }
+
+    void compareCasesDemo() {
+        EmergencyCase c1(201, "Medical", "Anna Nagar", "High", "Heart emergency");
+        EmergencyCase c2(202, "Fire", "T Nagar", "Critical", "Building fire");
+
+        cout << "\n\n========== OPERATOR OVERLOADING DEMO ==========";
+        c1.displayCase();
+        c2.displayCase();
+
+        if (c2 > c1)
+            cout << "\nCase 202 has higher priority than Case 201.\n";
+        else
+            cout << "\nCase 201 has higher priority than Case 202.\n";
+    }
+
+    void readRecords() {
+        ifstream file("emergency_records.txt");
+
+        if (!file) {
+            cout << "\nNo records found yet.\n";
+            return;
+        }
+
+        string line;
+
+        cout << "\n\n========== SAVED EMERGENCY RECORDS ==========\n";
+
+        while (getline(file, line)) {
+            cout << line << endl;
+        }
+
+        file.close();
+    }
+};
+
+int main() {
+    SmartRescueNet system;
+    int choice;
+
+    do {
+        cout << "\n\n====================================";
+        cout << "\n SMART RESCUENET - C++ OOP SYSTEM";
+        cout << "\n====================================";
+        cout << "\n1. Show All Vehicles";
+        cout << "\n2. Report Emergency";
+        cout << "\n3. Search Vehicle by ID";
+        cout << "\n4. Operator Overloading Demo";
+        cout << "\n5. View Saved Records";
+        cout << "\n6. Exit";
+        cout << "\nEnter your choice: ";
+        cin >> choice;
+
+        try {
+            if (choice == 1) {
+                system.showAllVehicles();
+            }
+            else if (choice == 2) {
+                system.reportEmergency();
+            }
+            else if (choice == 3) {
+                int id;
+                cout << "\nEnter Vehicle ID: ";
+                cin >> id;
+
+                Responder* vehicle = system.searchVehicle(id);
+                vehicle->display();
+            }
+            else if (choice == 4) {
+                system.compareCasesDemo();
+            }
+            else if (choice == 5) {
+                system.readRecords();
+            }
+            else if (choice == 6) {
+                cout << "\nExiting Smart RescueNet...";
+            }
+            else {
+                throw invalid_argument("Invalid menu choice!");
+            }
+        }
+        catch (exception& e) {
+            cout << "\nError: " << e.what() << endl;
+        }
+
+    } while (choice != 6);
+
+    return 0;
+}
