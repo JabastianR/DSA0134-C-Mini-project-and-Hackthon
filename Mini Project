@@ -1,0 +1,467 @@
+#include <iostream>
+#include <vector>
+#include <fstream>
+#include <iomanip>
+#include <ctime>
+using namespace std;
+
+class Person {
+protected:
+    string name, gender, email, phone;
+    int age;
+
+public:
+    virtual void inputDetails() {
+        cout << "Enter Name: ";
+        cin.ignore();
+        getline(cin, name);
+        cout << "Enter Age: ";
+        cin >> age;
+        cout << "Enter Gender: ";
+        cin >> gender;
+        cout << "Enter Email: ";
+        cin >> email;
+        cout << "Enter Phone: ";
+        cin >> phone;
+    }
+
+    virtual void displayDetails() {
+        cout << "Name: " << name << endl;
+        cout << "Age: " << age << endl;
+        cout << "Gender: " << gender << endl;
+        cout << "Email: " << email << endl;
+        cout << "Phone: " << phone << endl;
+    }
+
+    string getName() { return name; }
+};
+
+class Passenger : public Person {
+private:
+    string passengerId, idProof;
+
+public:
+    void inputDetails() override {
+        Person::inputDetails();
+        cout << "Enter Passenger ID: ";
+        cin >> passengerId;
+        cout << "Enter Aadhaar/Passport No: ";
+        cin >> idProof;
+    }
+
+    void displayDetails() override {
+        cout << "\n--- Passenger Details ---\n";
+        Person::displayDetails();
+        cout << "Passenger ID: " << passengerId << endl;
+        cout << "ID Proof: " << idProof << endl;
+    }
+};
+
+class Flight {
+private:
+    int flightId, totalSeats, availableSeats;
+    string airlineName, flightNumber, source, destination, date, departureTime, arrivalTime;
+    double price;
+
+public:
+    Flight() {}
+
+    Flight(int id, string airline, string fno, string src, string dest,
+           string d, string dep, string arr, double p, int seats) {
+        flightId = id;
+        airlineName = airline;
+        flightNumber = fno;
+        source = src;
+        destination = dest;
+        date = d;
+        departureTime = dep;
+        arrivalTime = arr;
+        price = p;
+        totalSeats = seats;
+        availableSeats = seats;
+    }
+
+    void displayFlight() {
+        cout << left << setw(8) << flightId
+             << setw(15) << airlineName
+             << setw(12) << flightNumber
+             << setw(15) << source
+             << setw(15) << destination
+             << setw(12) << date
+             << setw(10) << departureTime
+             << setw(10) << arrivalTime
+             << setw(10) << price
+             << setw(8) << availableSeats << endl;
+    }
+
+    int getFlightId() { return flightId; }
+    double getPrice() { return price; }
+    int getAvailableSeats() { return availableSeats; }
+    string getSource() { return source; }
+    string getDestination() { return destination; }
+    string getFlightNumber() { return flightNumber; }
+    string getAirlineName() { return airlineName; }
+    string getDate() { return date; }
+    string getDepartureTime() { return departureTime; }
+    string getArrivalTime() { return arrivalTime; }
+
+    void reduceSeat() {
+        if (availableSeats > 0)
+            availableSeats--;
+    }
+
+    void increaseSeat() {
+        if (availableSeats < totalSeats)
+            availableSeats++;
+    }
+};
+
+class Ticket {
+private:
+    string ticketNumber, seatNumber, seatClass, status, bookingDate;
+    double fare;
+
+public:
+    Ticket() {}
+
+    Ticket(string tno, string seat, string cls, double f) {
+        ticketNumber = tno;
+        seatNumber = seat;
+        seatClass = cls;
+        fare = f;
+        status = "Confirmed";
+
+        time_t now = time(0);
+        bookingDate = ctime(&now);
+        bookingDate.pop_back();
+    }
+
+    void cancelTicket() {
+        status = "Cancelled";
+    }
+
+    string getTicketNumber() { return ticketNumber; }
+    string getStatus() { return status; }
+    double getFare() { return fare; }
+
+    void displayTicket(Passenger p, Flight f) {
+        cout << "\n=====================================\n";
+        cout << "          FLIGHT TICKET PROFILE       \n";
+        cout << "=====================================\n";
+        cout << "Ticket Number : " << ticketNumber << endl;
+        cout << "Seat Number   : " << seatNumber << endl;
+        cout << "Seat Class    : " << seatClass << endl;
+        cout << "Status        : " << status << endl;
+        cout << "Fare          : Rs. " << fare << endl;
+        cout << "Booking Date  : " << bookingDate << endl;
+
+        p.displayDetails();
+
+        cout << "\n--- Flight Details ---\n";
+        cout << "Airline       : " << f.getAirlineName() << endl;
+        cout << "Flight No     : " << f.getFlightNumber() << endl;
+        cout << "From          : " << f.getSource() << endl;
+        cout << "To            : " << f.getDestination() << endl;
+        cout << "Date          : " << f.getDate() << endl;
+        cout << "Departure     : " << f.getDepartureTime() << endl;
+        cout << "Arrival       : " << f.getArrivalTime() << endl;
+        cout << "=====================================\n";
+    }
+};
+
+class Booking {
+private:
+    int bookingId;
+    Passenger passenger;
+    Flight flight;
+    Ticket ticket;
+
+public:
+    Booking() {}
+
+    Booking(int id, Passenger p, Flight f, Ticket t) {
+        bookingId = id;
+        passenger = p;
+        flight = f;
+        ticket = t;
+    }
+
+    int getBookingId() { return bookingId; }
+    string getTicketNumber() { return ticket.getTicketNumber(); }
+
+    void cancelBooking() {
+        ticket.cancelTicket();
+    }
+
+    void displayBooking() {
+        cout << "\nBooking ID: " << bookingId;
+        cout << "\nPassenger Name: " << passenger.getName();
+        cout << "\nTicket Number: " << ticket.getTicketNumber();
+        cout << "\nStatus: " << ticket.getStatus();
+        cout << "\nFare: Rs. " << ticket.getFare() << endl;
+    }
+
+    void displayTicketProfile() {
+        ticket.displayTicket(passenger, flight);
+    }
+
+    void saveToFile() {
+        ofstream file("bookings.txt", ios::app);
+        file << bookingId << ","
+             << passenger.getName() << ","
+             << ticket.getTicketNumber() << ","
+             << ticket.getStatus() << ","
+             << ticket.getFare() << endl;
+        file.close();
+    }
+};
+
+class ReservationSystem {
+private:
+    vector<Flight> flights;
+    vector<Booking> bookings;
+
+public:
+    static int totalBookings;
+
+    ReservationSystem() {
+        loadSampleFlights();
+    }
+
+    void loadSampleFlights() {
+        flights.push_back(Flight(101, "IndiGo", "6E101", "Chennai", "Delhi", "25-06-2026", "08:00", "10:45", 5500, 50));
+        flights.push_back(Flight(102, "AirIndia", "AI202", "Chennai", "Mumbai", "25-06-2026", "09:30", "11:20", 4800, 45));
+        flights.push_back(Flight(103, "SpiceJet", "SG303", "Bangalore", "Hyderabad", "26-06-2026", "12:00", "13:10", 3200, 40));
+        flights.push_back(Flight(104, "Vistara", "UK404", "Delhi", "Kolkata", "26-06-2026", "14:30", "16:45", 6100, 35));
+        flights.push_back(Flight(105, "AirAsia", "I505", "Mumbai", "Goa", "27-06-2026", "06:45", "08:00", 2800, 30));
+    }
+
+    void viewFlights() {
+        cout << "\nAvailable Flights:\n\n";
+        cout << left << setw(8) << "ID"
+             << setw(15) << "Airline"
+             << setw(12) << "Flight No"
+             << setw(15) << "Source"
+             << setw(15) << "Destination"
+             << setw(12) << "Date"
+             << setw(10) << "Depart"
+             << setw(10) << "Arrive"
+             << setw(10) << "Price"
+             << setw(8) << "Seats" << endl;
+
+        cout << string(115, '-') << endl;
+
+        for (auto &f : flights) {
+            f.displayFlight();
+        }
+    }
+
+    void searchFlights() {
+        string src, dest;
+        cout << "Enter Source: ";
+        cin >> src;
+        cout << "Enter Destination: ";
+        cin >> dest;
+
+        bool found = false;
+        cout << "\nSearch Results:\n";
+        for (auto &f : flights) {
+            if (f.getSource() == src && f.getDestination() == dest) {
+                f.displayFlight();
+                found = true;
+            }
+        }
+
+        if (!found)
+            cout << "No flights found.\n";
+    }
+
+    void bookTicket() {
+        int id, choice;
+        viewFlights();
+
+        cout << "\nEnter Flight ID to book: ";
+        cin >> id;
+
+        for (auto &f : flights) {
+            if (f.getFlightId() == id) {
+                if (f.getAvailableSeats() <= 0) {
+                    cout << "No seats available.\n";
+                    return;
+                }
+
+                Passenger p;
+                p.inputDetails();
+
+                cout << "\nSelect Seat Class:\n";
+                cout << "1. Economy\n2. Business\n3. First Class\n";
+                cout << "Enter choice: ";
+                cin >> choice;
+
+                string seatClass;
+                double fare = f.getPrice();
+
+                if (choice == 1) {
+                    seatClass = "Economy";
+                } else if (choice == 2) {
+                    seatClass = "Business";
+                    fare *= 1.8;
+                } else if (choice == 3) {
+                    seatClass = "First Class";
+                    fare *= 2.5;
+                } else {
+                    cout << "Invalid choice.\n";
+                    return;
+                }
+
+                totalBookings++;
+
+                string ticketNo = "TKT" + to_string(1000 + totalBookings);
+                string seatNo = "S" + to_string(20 + totalBookings);
+
+                Ticket t(ticketNo, seatNo, seatClass, fare);
+                Booking b(totalBookings, p, f, t);
+
+                bookings.push_back(b);
+                f.reduceSeat();
+                b.saveToFile();
+
+                cout << "\nTicket booked successfully!\n";
+                b.displayTicketProfile();
+                return;
+            }
+        }
+
+        cout << "Invalid Flight ID.\n";
+    }
+
+    void viewTicketProfile() {
+        string ticketNo;
+        cout << "Enter Ticket Number: ";
+        cin >> ticketNo;
+
+        for (auto &b : bookings) {
+            if (b.getTicketNumber() == ticketNo) {
+                b.displayTicketProfile();
+                return;
+            }
+        }
+
+        cout << "Ticket not found.\n";
+    }
+
+    void viewBookingHistory() {
+        if (bookings.empty()) {
+            cout << "No bookings available.\n";
+            return;
+        }
+
+        cout << "\n--- Booking History ---\n";
+        for (auto &b : bookings) {
+            b.displayBooking();
+        }
+    }
+
+    void cancelTicket() {
+        string ticketNo;
+        cout << "Enter Ticket Number to cancel: ";
+        cin >> ticketNo;
+
+        for (auto &b : bookings) {
+            if (b.getTicketNumber() == ticketNo) {
+                b.cancelBooking();
+                cout << "Ticket cancelled successfully.\n";
+                return;
+            }
+        }
+
+        cout << "Ticket not found.\n";
+    }
+
+    void adminPanel() {
+        int choice;
+        do {
+            cout << "\n--- Admin Flight Management ---\n";
+            cout << "1. View Flights\n";
+            cout << "2. Add Flight\n";
+            cout << "3. Back\n";
+            cout << "Enter choice: ";
+            cin >> choice;
+
+            if (choice == 1) {
+                viewFlights();
+            } 
+            else if (choice == 2) {
+                int id, seats;
+                string airline, fno, src, dest, date, dep, arr;
+                double price;
+
+                cout << "Enter Flight ID: ";
+                cin >> id;
+                cout << "Enter Airline Name: ";
+                cin >> airline;
+                cout << "Enter Flight Number: ";
+                cin >> fno;
+                cout << "Enter Source: ";
+                cin >> src;
+                cout << "Enter Destination: ";
+                cin >> dest;
+                cout << "Enter Date: ";
+                cin >> date;
+                cout << "Enter Departure Time: ";
+                cin >> dep;
+                cout << "Enter Arrival Time: ";
+                cin >> arr;
+                cout << "Enter Price: ";
+                cin >> price;
+                cout << "Enter Total Seats: ";
+                cin >> seats;
+
+                flights.push_back(Flight(id, airline, fno, src, dest, date, dep, arr, price, seats));
+                cout << "Flight added successfully.\n";
+            }
+
+        } while (choice != 3);
+    }
+
+    void mainMenu() {
+        int choice;
+
+        do {
+            cout << "\n=====================================\n";
+            cout << " Flight Reservation Ticket Profiler\n";
+            cout << "=====================================\n";
+            cout << "1. View Available Flights\n";
+            cout << "2. Search Flights\n";
+            cout << "3. Book Ticket\n";
+            cout << "4. View Ticket Profile\n";
+            cout << "5. View Booking History\n";
+            cout << "6. Cancel Ticket\n";
+            cout << "7. Admin Flight Management\n";
+            cout << "8. Exit\n";
+            cout << "Enter your choice: ";
+            cin >> choice;
+
+            switch (choice) {
+                case 1: viewFlights(); break;
+                case 2: searchFlights(); break;
+                case 3: bookTicket(); break;
+                case 4: viewTicketProfile(); break;
+                case 5: viewBookingHistory(); break;
+                case 6: cancelTicket(); break;
+                case 7: adminPanel(); break;
+                case 8: cout << "Thank you for using the system.\n"; break;
+                default: cout << "Invalid choice. Try again.\n";
+            }
+
+        } while (choice != 8);
+    }
+};
+
+int ReservationSystem::totalBookings = 0;
+
+int main() {
+    ReservationSystem system;
+    system.mainMenu();
+    return 0;
+}
